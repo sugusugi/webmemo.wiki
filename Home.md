@@ -1,4 +1,3 @@
-Welcome to the webmemo wiki!
 # 四角数えるやつ
 	input_line = input()
 
