@@ -1,0 +1,854 @@
+import json
+import copy
+
+import tkinter
+from tkinter import ttk
+from tkinter import filedialog
+from tkinter import messagebox
+
+import os
+import datetime
+
+import configparser
+
+DEVELOPMENT = 0
+USER = 1
+
+
+environment = DEVELOPMENT
+
+def main():
+    root = tkinter.Tk()
+    
+    MainApp(root)
+    
+    root.mainloop()
+
+
+class MainApp(ttk.Frame):
+
+    def __init__(self, master):
+
+        # iniファイルの読み込み
+        config = configparser.ConfigParser()
+        config.read(r".\config\setting.ini")
+
+        super().__init__(master)
+
+        master.geometry("560x300+120+0")
+        master.title("Annotationファイルエディット")
+        self.initIdir = config["path"]["initidir"]
+        self.annotationdatafilename = config["rFileName"]
+        self.annotationclassfilename = config["rFileName"]
+
+        self.ignore = False
+
+        # メニューの作成
+        self.menubar = tkinter.Menu(master)
+        master.config(menu = self.menubar)
+
+        self.file_menu = tkinter.Menu(self.menubar, tearoff = 0)
+        self.menubar.add_cascade(label = "ファイル", menu = self.file_menu)
+        self.file_menu.add_command(label = "設定", command = self.displaySub_window)
+        self.file_menu.add_command(label = "元ファイル以外削除", command = self.resetAnnotation, state = tkinter.DISABLED)
+
+        # 設定用ウィンドウを仮作成
+        self.setting_window = None
+
+        # オブジェクトファイル読み込み
+        ## オブジェクトファイル名入力ボックス作成
+        ### オブジェクトファイル名入力ボックスのタイトル作成
+        self.label_faileName = ttk.Label(self, text = "ファイル名")
+
+        ### オブジェクトファイル名入力ボックス本体作成
+        self.entry_fileName = ttk.Entry(self, width=50)
+        self.entry_fileName.bind("<ButtonRelease>", self.button_fReadSwitch)
+        self.entry_fileName.bind("<KeyRelease>", self.button_fReadSwitch, "+")
+
+        ## オブジェクトファイル名の選択用ボタン作成
+        self.button_fFind = ttk.Button(self, text = "選択", command = self.findObjectFolder)
+
+        ## オブジェクトファイルの読み込み用ボタン作成
+        self.button_fRead = ttk.Button(self, text = "読み込み", command = self.readObjectFolder, state=tkinter.DISABLED)
+
+        # annotationオブジェクトの名前とidの表示用リストボックス作成
+        self.var_annotationName = tkinter.StringVar(self) # 選択したannotationオブジェクトの参照用変数作成
+        self.listbox_annotationNameList = tkinter.Listbox(self, listvariable = self.var_annotationName, width = 70, exportselection = False, state=tkinter.DISABLED)
+        self.listbox_annotationNameList.bind("<<ListboxSelect>>", self.setFrame)
+
+        # annotationオブジェクトの修正したいステータス選択用チェックボックス作成
+        self.checkBox_statusDict = dict()
+        self.var_statusDict = dict()
+        self.createStatusCheckBox(self.checkBox_statusDict, self.var_statusDict)
+
+        # 自動補完用フレーム指定プルダウンリストのラベル作成
+        self.label_startFrame = ttk.Label(self, text = "開始フレーム")
+        self.label_endFrame = ttk.Label(self, text = "終了フレーム")
+
+        # 自動補完用フレーム指定プルダウンリスト作成
+        self.combobox_startFrame = ttk.Combobox(self, height = 7, width = 3, state = tkinter.DISABLED)
+        self.combobox_endFrame = ttk.Combobox(self, height = 7, width = 3, state = tkinter.DISABLED)
+
+        # 自動補完用回転方向指定プルダウンリストのラベル作成
+        self.label_direction = ttk.Label(self, text = "回転方向")
+
+        # 自動補完用回転方向指定プルダウンリスト作成
+        self.combobox_direction = ttk.Combobox(self, height = 7, width = 5, values = ["auto", "right(-)", "left(+)"], state = tkinter.DISABLED)
+        self.combobox_direction.set("auto")
+
+        # annotationオブジェクトの最大値に修正開始ボタン作成
+        self.button_edit = ttk.Button(self, text = "最大値", command = self.editStart, state = tkinter.DISABLED)
+
+        # annotationオブジェクトの自動補完開始ボタン作成
+        self.button_autocomplete = ttk.Button(self, text = "自動補完", command = self.autocompleteStart, state = tkinter.DISABLED)
+
+        # 各ウィジェットの配置
+        self.pack()
+        self.label_faileName.grid(row = 0, column = 0)
+        self.entry_fileName.grid(row = 0, column = 1, columnspan = 4)
+        self.button_fFind.grid(row = 0, column = 5)
+        self.button_fRead.grid(row = 0, column = 6)
+        self.listbox_annotationNameList.grid(row = 1, column = 0, columnspan = 7, sticky = tkinter.EW)
+        columnCount, rowCount = self.deployCheckBox()
+        self.label_startFrame.grid(row = 2, column = 1, sticky = tkinter.E)
+        self.label_endFrame.grid(row = 3, column = 1, sticky = tkinter.E)
+        self.combobox_startFrame.grid(row = 2, column = 2, sticky = tkinter.W)
+        self.combobox_endFrame.grid(row = 3, column = 2, sticky = tkinter.W)
+        self.label_direction.grid(row = 4, column = 1, sticky = tkinter.E)
+        self.combobox_direction.grid(row = 4, column = 2, sticky = tkinter.W)
+        self.button_edit.grid(row = rowCount, column = 5)
+        self.button_autocomplete.grid(row = rowCount, column = 3)
+        
+
+    # 設定ウィンドウの表示
+    def displaySub_window(self):
+        if self.setting_window is not None:
+            if self.setting_window.winfo_exists():
+                return
+
+        # iniファイルの読み込み
+        config = configparser.ConfigParser()
+        config.read(r".\config\setting.ini")
+
+        # 設定ウィンドウの表示
+        self.setting_window = tkinter.Toplevel()
+        self.setting_window.geometry("540x110")
+        self.setting_window.title("設定")
+
+        # 初期パスの設定用入力ボックス作成
+        self.label_path = ttk.Label(self.setting_window, text = "パス")
+        self.var_entry_path = tkinter.StringVar(self.setting_window)
+        self.var_entry_path.set(config["path"]["initidir"])
+        self.entry_path = ttk.Entry(self.setting_window, textvariable = self.var_entry_path, width = 65, state = tkinter.DISABLED)
+
+        # アノテーションデータファイル名の設定用入力ボックス作成
+        self.label_annotationDataFileName = ttk.Label(self.setting_window, text = "アノテーションデータファイル名")
+        self.var_entry_annotationDataFileName = tkinter.StringVar(self.setting_window)
+        self.var_entry_annotationDataFileName.set(config["rFileName"]["annotationdatafilename"])
+        self.entry_annotationDataFileName = ttk.Entry(self.setting_window, textvariable = self.var_entry_annotationDataFileName, width = 65, state = tkinter.DISABLED)
+
+        # アノテーションクラスファイル名の設定用入力ボックス作成
+        self.label_annotationClassFileName = ttk.Label(self.setting_window, text = "アノテーションクラスファイル名")
+        self.var_entry_annotationClassFileName = tkinter.StringVar(self.setting_window)
+        self.var_entry_annotationClassFileName.set(config["rFileName"]["annotationclassfilename"])
+        self.entry_annotationClassFileName = ttk.Entry(self.setting_window, textvariable = self.var_entry_annotationClassFileName, width = 65, state = tkinter.DISABLED)
+
+        # 編集用ボタン作成
+        self.button_editSetting = ttk.Button(self.setting_window, text = "編集", command = self.editSetting)
+        self.button_applySetting = ttk.Button(self.setting_window, text = "適用", command = self.applySetting, state = tkinter.DISABLED)
+        self.button_cancelSetting = ttk.Button(self.setting_window, text = "キャンセル", command = self.setting_window.destroy)
+
+        # ウィジェットの配置
+        self.label_path.grid(row = 0, column = 0, pady = 2)
+        self.entry_path.grid(row = 0, column = 1, pady = 2, columnspan = 15)
+        self.label_annotationDataFileName.grid(row = 1, column = 0, pady = 2)
+        self.entry_annotationDataFileName.grid(row = 1, column = 1, pady = 2, columnspan = 15)
+        self.label_annotationClassFileName.grid(row = 2, column = 0, pady = 2)
+        self.entry_annotationClassFileName.grid(row = 2, column = 1, pady = 2, columnspan = 15)
+        self.button_editSetting.grid(row = 4, column = 13, pady = 2, padx = 2, sticky=tkinter.NSEW)
+        self.button_applySetting.grid(row = 4, column = 14, pady = 2, padx = 2, sticky=tkinter.NSEW)
+        self.button_cancelSetting.grid(row = 4, column = 15, pady = 2, padx = 2, sticky=tkinter.NSEW)
+
+    # 各設定の編集を有効にする
+    def editSetting(self):
+        self.entry_path["state"] = tkinter.NORMAL
+        self.entry_annotationDataFileName["state"] = tkinter.NORMAL
+        self.entry_annotationClassFileName["state"] = tkinter.NORMAL
+
+        self.button_applySetting["state"] = tkinter.NORMAL
+
+        return
+
+    # 設定を変更する
+    def applySetting(self):
+
+        # iniファイルの読み込み
+        config = configparser.ConfigParser()
+        config.read(r".\config\setting.ini")
+
+        # 設定ファイルの変更内容をconfig変数に格納
+        config["path"]["initidir"] = self.entry_path.get()
+        config["rFileName"]["annotationdatafilename"] = self.entry_annotationDataFileName.get()
+        config["rFileName"]["annotationclassfilename"] = self.entry_annotationClassFileName.get()
+
+        self.initIdir = self.entry_path.get()
+        self.annotationdatafilename = self.entry_annotationDataFileName.get()
+        self.annotationclassfilename = self.entry_annotationClassFileName.get()
+
+        # 設定ファイルの変更内容をiniファイルに反映
+        with open(r".\config\setting.ini", "w") as configfile:
+            config.write(configfile)
+
+        self.button_applySetting["state"] = tkinter.DISABLED
+        self.button_editSetting["state"] = tkinter.NORMAL
+        self.entry_path["state"] = tkinter.DISABLED
+        self.entry_annotationDataFileName["state"] = tkinter.DISABLED
+        self.entry_annotationClassFileName["state"] = tkinter.DISABLED
+
+        return
+
+    # annotationオブジェクトの修正したいステータス選択用チェックボックス作成
+    def createStatusCheckBox(self, checkBox_statusDict, var_statusDict):
+        for status in AnnotationObject.STATUSKEYWORDLIST:
+            var_statusDict[status] = tkinter.BooleanVar()
+            checkBox_statusDict[status] = tkinter.Checkbutton(self, variable = var_statusDict[status], text = AnnotationObject.STATUSKEYWORD[status]["意味"], width = 6, command = self.switchEditAndAutocomplete, state = tkinter.DISABLED)
+
+    def switchEditAndAutocomplete(self):
+        for status in AnnotationObject.STATUSKEYWORDLIST:
+            if self.var_statusDict[status].get() == True:
+                self.button_edit["state"] = tkinter.NORMAL
+                self.button_autocomplete["state"] = tkinter.NORMAL
+                break
+        else:
+            self.button_edit["state"] = tkinter.DISABLED
+            self.button_autocomplete["state"] = tkinter.DISABLED
+
+    # オブジェクトファイルの読み込み用ボタンの有効/無効切り替え 
+    def button_fReadSwitch(self, event):
+        if self.annotation_file_path != self.entry_fileName.get():
+            self.initState_widget()
+        elif self.annotation_file_path == self.entry_fileName.get():
+            self.listbox_annotationNameList["state"] = tkinter.NORMAL
+
+
+        if self.entry_fileName.get() != ""  and self.entry_fileName.get() is not None:
+            self.button_fRead["state"] = tkinter.NORMAL
+        else:
+            self.button_fRead["state"] = tkinter.DISABLED
+
+    # 各選択できるウィジェットの初期状態
+    def initState_widget(self):
+        self.button_fRead["state"] = tkinter.DISABLED
+        self.listbox_annotationNameList["state"] = tkinter.DISABLED
+        self.combobox_startFrame["state"] = tkinter.DISABLED
+        self.combobox_endFrame["state"] = tkinter.DISABLED
+        self.combobox_direction["state"] = tkinter.DISABLED
+        self.button_edit["state"] = tkinter.DISABLED
+        self.button_autocomplete["state"] = tkinter.DISABLED
+        for checkBox_status in self.checkBox_statusDict.values():
+            checkBox_status["state"] = tkinter.DISABLED
+        self.file_menu.entryconfigure("元ファイル以外削除", state = "disabled")
+
+        return
+
+    # オブジェクトファイルを選択させ、そのファイル名をオブジェクトファイル名入力ボックスに表示
+    def findObjectFolder(self):
+        annotation_file_path = tkinter.filedialog.askdirectory(initialdir = self.initIdir, title = "annotationオブジェクトフォルダを選択")
+        if annotation_file_path is None or annotation_file_path == "":
+            return
+
+        self.initState_widget()
+        self.entry_fileName.delete(0, tkinter.END) 
+        self.entry_fileName.insert(0, annotation_file_path)
+        self.button_fRead["state"] = tkinter.NORMAL
+
+    # 読み込んだアノテーションファイルから抽出したオブジェクト名とクラスIDをリストボックスに出力
+    def readObjectFolder(self):
+        self.annotation_file_path = self.entry_fileName.get()
+
+        # アノテーションファイル読み込み
+        result = self.annotationDataRead()
+        if result == False:
+            return
+
+        self.var_annotationName.set(["オブジェクト名：{}　クラスID：{}".format(title["オブジェクト名"], title["クラスID"]) for title in self.titleList])
+        self.listbox_annotationNameList["state"] = tkinter.NORMAL
+        self.file_menu.entryconfigure("元ファイル以外削除", state = "normal")
+
+    # アノテーションファイル読み込み
+    def annotationDataRead(self):
+        # iniファイルの読み込み
+        config = configparser.ConfigParser()
+        config.read(r".\config\setting.ini")
+
+        # ファイルパスが不正でないか確認
+        if self.annotation_file_path.count(":") > 1:
+            messagebox.showinfo("パスエラー", "不正なパスです。\n選びなおしてください。")
+            return False
+
+        # アノテーションファイルを開く
+        print(self.annotation_file_path + r"\output\{}".format(config["rFileName"]["annotationdatafilename"]))
+        try:
+            with open(self.annotation_file_path + r"\output\{}".format(config["rFileName"]["annotationdatafilename"])) as f:
+                self.annotationDataList = json.load(f)
+        except FileNotFoundError:
+            messagebox.showinfo("読み込みエラー", "指定されたオブジェクトに{}が存在しません。\nフォルダ名を確認してください。".format(config["rFileName"]["annotationdatafilename"]))
+            return False
+
+        # 取得したアノテーションファイルが不正かどうか属性をもとに判定
+        result = AnnotationObject.checkAnnotationAttribute(self.annotationDataList)
+        if result == False:
+            messagebox.showinfo("ファイルエラー", "不正なアノテーションファイルです。")
+            return False
+
+        # アノテーションクラスファイルを開く
+        try:
+            with open(self.annotation_file_path + r"\meta\{}".format(config["rFileName"]["annotationclassfilename"])) as f:
+                self.annotationClassesList = json.load(f)
+        except FileNotFoundError:
+            messagebox.showinfo("ファイルエラー", "指定されたオブジェクトに{}が存在しません。\nフォルダ名を確認してください。".format(config["rFileName"]["annotationclassfilename"]))
+            return False
+
+        # アノテーションファイルのデータを格納したAnnotationObjectインスタンスの作成
+        self.annotationObjectList = list()
+        for annotationData in self.annotationDataList:
+            self.annotationObjectList.append(
+                AnnotationObject(annotationClassId = annotationData["annotationClassId"],
+                                 createdAt = annotationData["createdAt"],
+                                 id = annotationData["id"],
+                                 points = copy.deepcopy(annotationData["points"]),
+                                 updatedAt = annotationData["updatedAt"]
+                )
+            )
+
+        # AnnotationObjectインスタンスのデータにtitle属性とcolor属性を追加
+        for annotationObject in self.annotationObjectList:
+            for annotationClasses in self.annotationClassesList:
+                if annotationClasses["id"] == annotationObject.annotationClassId:
+                    annotationObject.title = annotationClasses["title"]
+                    annotationObject.color = annotationClasses["color"]
+
+        self.titleList = list()
+
+        # オブジェクト名とクラスＩＤのリストを作成
+        self.titleList.extend([{"オブジェクト名":annotationObject.title,"クラスID":annotationObject.annotationClassId} for annotationObject in self.annotationObjectList])
+        return True
+
+    # 自動補完用のオブジェクトのフレーム一覧を取得
+    def setFrame(self, event):
+        anotationObjectTitleIndex = self.listbox_annotationNameList.curselection()
+        anotationObjectTitle = self.listbox_annotationNameList.get(anotationObjectTitleIndex)
+        for annotationObject in self.annotationObjectList:
+            if annotationObject.annotationClassId in anotationObjectTitle:
+                frameList = [int(frame) for frame in annotationObject.points.keys()]
+
+        self.combobox_startFrame.configure(values = frameList)
+        self.combobox_endFrame.configure(values = frameList)
+
+        self.combobox_startFrame.set(frameList[0])
+        self.combobox_endFrame.set(frameList[-1])
+
+        self.combobox_startFrame["state"] = tkinter.NORMAL
+        self.combobox_endFrame["state"] = tkinter.NORMAL
+
+        self.combobox_direction["state"] = tkinter.NORMAL
+
+        # annotationオブジェクトの修正開始ボタンの有効化
+
+        # annotationオブジェクトの修正したいステータス選択用チェックボックスの有効化
+        for checkBox in self.checkBox_statusDict.values():
+            checkBox["state"] = tkinter.NORMAL
+        
+    # チェックボックス配置用のrowとcolumnをカウント
+    def deployCheckBox(self):
+        rowCount = 2
+        columnCount = 3
+        for status in AnnotationObject.STATUSKEYWORDLIST:
+            if rowCount >= 5:
+                rowCount = 2
+                columnCount += 1
+
+            self.checkBox_statusDict[status].grid(row = rowCount, column = columnCount)
+            rowCount += 1
+            
+        return columnCount, rowCount
+
+    # データの最大値統一開始
+    def editStart(self):
+        
+        # annotationオブジェクトの名前とidの表示用リストボックスで選択された要素の位置を取得
+        anotationObjectTitleIndex = self.listbox_annotationNameList.curselection()
+        if len(anotationObjectTitleIndex) == 0:
+            messagebox.showinfo("オブジェクト未選択", "オブジェクトを選択してください。")
+            return
+
+        # 選択されたステータスを取得
+        editStatusList = list()
+        for status in AnnotationObject.STATUSKEYWORDLIST:
+            if self.var_statusDict[status].get() == True:
+                editStatusList.append(status)
+        if len(editStatusList) == 0:
+            messagebox.showinfo("ステータス未選択", "修正するステータスを選択してください。")
+            return
+
+        # annotationオブジェクトの名前とidの表示用リストボックスで選択された要素の位置をもとにannotationオブジェクトの名前とidを取得
+        anotationObjectTitle = self.listbox_annotationNameList.get(anotationObjectTitleIndex)
+
+        # 取得したannotationオブジェクトのidと一致するannotationオブジェクトのパラメーターを修正
+        for annotationObject in self.annotationObjectList:
+            if annotationObject.annotationClassId in anotationObjectTitle:
+                self.afterAnnotationObject = copy.deepcopy(annotationObject) # 変更するアノテーションオブジェクトを別で作成
+                self.beforAnnotationObject = annotationObject                # 変更を取り消した際に変更前に戻せれるように変更前のアノテーションオブジェクトを保持
+
+                # annotationオブジェクトのパラメーターを修正
+                result = self.afterAnnotationObject.parameterAlign(editStatusList)
+                break
+        else:
+            return
+
+        # 修正前と修正後のデータを表示
+        self.outputEditBeforAndAfter(self.beforAnnotationObject, self.afterAnnotationObject, editStatusList)
+        return
+    
+    # 修正したannotationオブジェクトをファイルオブジェクトに反映
+    def applyAnnotationObject(self):
+        self.beforAnnotationObject = self.afterAnnotationObject
+        # 修正したannotationオブジェクトをファイルオブジェクトに反映
+        for i in range(len(self.annotationObjectList)):
+            self.annotationObjectList[i].writeAnnotationData(self.annotationDataList[i])
+
+        # 修正したファイルオブジェクトを出力
+        self.writeAnnotationFile()
+
+        self.dataCheck_window.destroy()
+
+        messagebox.showinfo("正常終了", "データを修正しました。")
+        return
+
+    # 自動補完開始
+    def autocompleteStart(self):
+        # annotationオブジェクトの名前とidの表示用リストボックスで選択された要素の位置を取得
+        anotationObjectTitleIndex = self.listbox_annotationNameList.curselection()
+        if len(anotationObjectTitleIndex) == 0:
+            messagebox.showinfo("オブジェクト未選択", "オブジェクトを選択してください。")
+            return
+
+        # 選択されたステータスを取得
+        autocompleteStatusList = list()
+        for status in AnnotationObject.STATUSKEYWORDLIST:
+            if self.var_statusDict[status].get() == True:
+                autocompleteStatusList.append(status)
+        if len(autocompleteStatusList) == 0:
+            messagebox.showinfo("ステータス未選択", "修正するステータスを選択してください。")
+            return
+
+
+        # annotationオブジェクトの名前とidの表示用リストボックスで選択された要素の位置をもとにannotationオブジェクトの名前とidを取得
+        anotationObjectTitle = self.listbox_annotationNameList.get(anotationObjectTitleIndex)
+
+        # 取得したannotationオブジェクトのidと一致するannotationオブジェクトを抜粋
+        for annotationObject in self.annotationObjectList:
+            if annotationObject.annotationClassId in anotationObjectTitle:
+                self.beforAnnotationObject = annotationObject
+                self.afterAnnotationObject = copy.deepcopy(annotationObject)
+                break
+        else:
+            return
+
+        startFrame = "{:04d}".format(int(self.combobox_startFrame.get()))
+        endFrame = "{:04d}".format(int(self.combobox_endFrame.get()))
+
+        # 抜粋したannotationオブジェクトに指定したフレームが存在しているか確認
+        if startFrame not in self.afterAnnotationObject.points.keys() or endFrame not in self.afterAnnotationObject.points.keys():
+            messagebox.showinfo("フレームエラー", "指定したフレームは存在しません。")
+            return
+
+        result = self.afterAnnotationObject.parameterAutocomplete(autocompleteStatusList, startFrame, endFrame)
+
+        # 修正前と修正後のデータを表示
+        self.outputEditBeforAndAfter(self.beforAnnotationObject, self.afterAnnotationObject, autocompleteStatusList)
+
+        return
+
+    def outputEditBeforAndAfter(self, beforAnnotationObject, afterAnnotationObject, editStatusList):
+
+        # 比較ウィンドウの表示
+        self.dataCheck_window = tkinter.Toplevel()
+        self.dataCheck_window.geometry("540x300")
+
+        # 表のラベル作成
+        label_beforAnnotationData = ttk.Label(self.dataCheck_window, text = "修正前")
+        label_afterAnnotationData = ttk.Label(self.dataCheck_window, text = "修正後")
+
+        # 表示するデータの見出し作成
+        headingList = ["フレームNo", ]
+        for editStatus in editStatusList:
+            headingList.append(AnnotationObject.STATUSKEYWORD[editStatus]["意味"])
+
+        # 比較用の表作成
+        self.tree_beforAnnotationData = ttk.Treeview(self.dataCheck_window, columns = headingList, height = 10, selectmode = tkinter.BROWSE) # 修正前のデータ表示用の表
+        self.tree_afterAnnotationData = ttk.Treeview(self.dataCheck_window, columns = headingList, height = 10, selectmode = tkinter.BROWSE) # 修正後のデータ表示用の表
+        
+        # 片方の表のデータ選択時、もう片方の表の同じフレームのデータも選択されるように設定
+        self.tree_beforAnnotationData.bind("<<TreeviewSelect>>", self.bothselectRecord)
+        self.tree_afterAnnotationData.bind("<<TreeviewSelect>>", self.bothselectRecord)
+
+        # 階層データではないため階層列"#0"は非表示
+        self.tree_beforAnnotationData.heading("#0", text = "")
+        self.tree_afterAnnotationData.heading("#0", text = "")
+        self.tree_beforAnnotationData.column("#0", width = 0, stretch = "no")
+        self.tree_afterAnnotationData.column("#0", width = 0, stretch = "no")
+
+        # 見出しを設定
+        for heading in headingList:
+            self.tree_beforAnnotationData.heading(heading, text = heading)
+            self.tree_afterAnnotationData.heading(heading, text = heading)
+            self.tree_beforAnnotationData.column(heading, anchor = "center", width = 60)
+            self.tree_afterAnnotationData.column(heading, anchor = "center", width = 60)
+
+        # フレーム番号のリスト作成
+        frameNolist = sorted([int(frameNo) for frameNo in afterAnnotationObject.points.keys()])
+
+        # レコードの追加
+        for i, frameNo in enumerate(frameNolist):
+            
+            beforAnnotationDataList = ["{:04}".format(frameNo),] # フレーム番号のレコード
+            afterAnnotationDataList = ["{:04}".format(frameNo),] # フレーム番号のレコード
+
+            # 各ステータスの追加
+            for editStatus in editStatusList:
+                beforAnnotationDataList.append(beforAnnotationObject.points["{:04}".format(frameNo)][AnnotationObject.STATUSKEYWORD[editStatus]["位置"]])
+                afterAnnotationDataList.append(afterAnnotationObject.points["{:04}".format(frameNo)][AnnotationObject.STATUSKEYWORD[editStatus]["位置"]])
+            
+            self.tree_beforAnnotationData.insert(parent = "", index = "end", iid = i, values = beforAnnotationDataList)
+            self.tree_afterAnnotationData.insert(parent = "", index = "end", iid = i, values = afterAnnotationDataList)
+
+        # 最終確認用ボタン作成
+        button_applyAnnotationObject = ttk.Button(self.dataCheck_window, text = "OK", command = self.applyAnnotationObject)
+        button_cancelAnnotationObject = ttk.Button(self.dataCheck_window, text = "取り消し", command = self.dataCheck_window.destroy)
+
+        # 各ウィジェットの配置
+        label_beforAnnotationData.grid(row = 0, column = 0)
+        label_afterAnnotationData.grid(row = 0, column = 1)
+        self.tree_beforAnnotationData.grid(row = 1, column = 0)
+        self.tree_afterAnnotationData.grid(row = 1, column = 1)
+        button_applyAnnotationObject.grid(row = 2, column = 0)
+        button_cancelAnnotationObject.grid(row = 2, column = 1)
+
+        return
+
+    def bothselectRecord(self, event):
+
+        # すでにイベントが発生していないか判定
+        if self.ignore == True:
+            self.ignore = False
+            return
+
+        # 選択していない方の表の取り出し
+        if event.widget == self.tree_beforAnnotationData:
+            widget_sync = self.tree_afterAnnotationData
+
+        elif event.widget == self.tree_afterAnnotationData:
+            widget_sync = self.tree_beforAnnotationData
+
+        # 選択しているレコードのアイテムIDの取得
+        focus_id = event.widget.focus()
+
+        if focus_id:
+            item_position = event.widget.index(focus_id)
+
+            # 選択するレコードを連動させる
+            self.ignore = True
+            widget_sync.selection_set(widget_sync.get_children()[item_position])
+            
+            # 連動させた表を連動元の表のレコードの表示位置と同じにする
+            widget_sync.yview_moveto(event.widget.yview()[0])
+
+
+    # 修正後のアノテーションファイルを出力(元ファイルは名前に日付を追加して残す)
+    def writeAnnotationFile(self):
+
+        if os.path.exists(self.annotation_file_path + r"\output\annotation_data.json") :
+            updateTime = datetime.datetime.fromtimestamp(os.stat(self.annotation_file_path + r"\output\annotation_data.json").st_mtime).strftime("%Y%m%d%H%M%S")
+            if not os.path.exists(self.annotation_file_path + "\\output\\annotation_data_{}.json".format(updateTime)):
+                os.rename(self.annotation_file_path + r"\output\annotation_data.json", self.annotation_file_path + "\\output\\annotation_data_{}.json".format(updateTime))
+
+        with open(self.annotation_file_path + r"\output\annotation_data.json", "w") as ofp:
+            json.dump(self.annotationDataList, ofp, indent=4)
+
+    # 開発環境のみ
+    # 修正後のファイルを全削除し修正前のファイルの名前を元に戻す
+    def resetAnnotation(self):
+        import glob
+        import re
+
+        filePathList = glob.glob(self.annotation_file_path + r"\output\annotation_data_*.json")
+        if len(filePathList) <= 0:
+            print("修正後のファイルは存在しません")
+            return
+
+        fileNameList = [fileName for fileName in filePathList]
+
+        createTimeList = [int(re.search("annotation_data_([0-9]{14}).json", fileName.split("\\")[-1]).group(1)) for fileName in fileNameList]
+
+        fileList = {createTime:fileName for createTime, fileName in zip(createTimeList, fileNameList)}
+
+        oldTime = min(createTimeList)
+        
+        if os.path.exists(self.annotation_file_path + r"\output\annotation_data.json"):
+            print("remove：{}".format("annotation_data.json"))
+            os.remove(self.annotation_file_path + r"\output\annotation_data.json")
+
+        for createTime in createTimeList:
+            if createTime != oldTime:
+                print("remove：{}".format(fileList[createTime].split("\\")[-1]))
+                os.remove(fileList[createTime])
+            elif createTime == oldTime:
+                print("rename：{}".format(fileList[createTime].split("\\")[-1]))
+                os.rename(fileList[createTime], self.annotation_file_path + r"\output\annotation_data.json")
+
+
+class AnnotationObject():
+
+    ANNOTATIONSTATUS = {"annotationClassId", "createdAt", "id", "points", "updatedAt"}
+
+    STATUSKEYWORDLIST = ["cX","cY","cZ","rX","rY","rZ","sX","sY","sZ"]
+
+    STATUSKEYWORD = {
+    "cX":{"意味":"座標X", "位置":0}, 
+    "cY":{"意味":"座標Y", "位置":1},
+    "cZ":{"意味":"座標Z", "位置":2},
+    "rX":{"意味":"回転X", "位置":3},
+    "rY":{"意味":"回転Y", "位置":4},
+    "rZ":{"意味":"回転Z", "位置":5},
+    "sX":{"意味":"長さX", "位置":6},
+    "sY":{"意味":"幅   Y", "位置":7},
+    "sZ":{"意味":"高さZ", "位置":8},
+    }
+
+    ALIGNKEYWORDLIST = ["max", "min", "ave"]
+    ALIGNKEYWORD = {"max":"最大値", "min":"最小値", "ave":"平均値"}
+
+    DIRECTIONLIST = ["right(-)", "left(+)", "auto"]
+
+    def __init__(self, annotationClassId, createdAt, id, points, updatedAt):
+        self.annotationClassId = annotationClassId
+        self.createdAt = createdAt
+        self.id = id
+        self.points = points
+        self.sortPoints()
+        self.deleteNull()
+        self.updatedAt = updatedAt
+        self.title = ""
+        self.color = ""
+
+
+    # 指定されたステータスを最大値で統一する
+    def parameterAlign(self, statusList: list, alignType: str = "max") -> bool:
+
+        if set(statusList) != (set(statusList) & set(AnnotationObject.STATUSKEYWORDLIST)):
+            print("指定されたアノテーションオブジェクトのステータスは存在しません。")
+            return False
+
+        if alignType not in AnnotationObject.ALIGNKEYWORDLIST:
+            print("指定された基準は存在しません。")
+            return False
+
+        for status in statusList:
+            if alignType == "max":
+                alignValue = max([value[AnnotationObject.STATUSKEYWORD[status]["位置"]] for value in self.points.values()])
+
+            elif alignType == "min":
+                alignValue = min([value[AnnotationObject.STATUSKEYWORD[status]["位置"]] for value in self.points.values()])
+
+            elif alignType == "ave":
+                alignValue = sum([value[AnnotationObject.STATUSKEYWORD[status]["位置"]] for value in self.points.values()]) / len(self.points)
+
+            for frameNo in self.points.keys():
+                self.points[frameNo][AnnotationObject.STATUSKEYWORD[status]["位置"]] = alignValue
+
+        return True
+
+    # 途中
+    def parameterAutocomplete(self, statusList: list, startFrame: int, endFrame: int, direction = "auto"):
+        if set(statusList) != (set(statusList) & set(AnnotationObject.STATUSKEYWORDLIST)):
+            print("指定されたアノテーションオブジェクトのステータスは存在しません。")
+            return False
+
+        if direction not in AnnotationObject.DIRECTIONLIST:
+            print("指定された向きは存在しません。")
+            return False
+
+        for status in statusList:
+            startParameter = self.points[startFrame][AnnotationObject.STATUSKEYWORD[status]["位置"]]
+            endParameter = self.points[endFrame][AnnotationObject.STATUSKEYWORD[status]["位置"]]
+            if startParameter == endParameter:
+                continue
+
+            if status == "rX" or status == "rY" or status == "rZ":
+                parameterDict = self.radianAutocomplete(startFrame, endFrame, startParameter, endParameter, direction, status)
+            else:
+                parameterDict = self.otherAutocomplete(startFrame, endFrame, startParameter, endParameter, status)
+
+            self.points = parameterDict
+        return True
+
+    def radianAutocomplete(self, startFrame: int, endFrame: int, startParameter: float, endParameter: float, direction: str, status):
+        import math
+        import copy
+
+        if direction == "right(-)":
+            increase = Float((-math.pi - startParameter) + (endParameter - math.pi))
+
+        elif direction == "left(+)":
+            increase = Float((math.pi - startParameter) + (endParameter - (-math.pi)))
+
+        elif direction == "auto":
+            increaseList = [Float(-math.pi - startParameter + (endParameter - math.pi)), Float((math.pi - startParameter) + (endParameter - (-math.pi)))]
+
+            increaseList = [value.alt_division(math.pi * 2, 2) if value >= math.pi * 2 or value <= -(math.pi * 2) else value for value in increaseList]
+            
+            # 変化量の絶対値が小さい方が代入されるように修正する
+            if increaseList[0] ** 2 < increaseList[1] ** 2:
+                increase = increaseList[0]
+            elif increaseList[1] ** 2 < increaseList[0] ** 2:
+                increase = increaseList[1]
+
+        if increase > (math.pi * 2):
+            increase -= (math.pi * 2)
+        elif increase < -(math.pi * 2):
+            increase += (math.pi * 2)
+
+        increase /= (int(endFrame) - int(startFrame))
+
+        parameterDict = dict()
+        for frameNo in self.points.keys():
+            if frameNo <= startFrame or frameNo >= endFrame:
+                parameterDict[frameNo] = Float(self.points[frameNo][AnnotationObject.STATUSKEYWORD[status]["位置"]])
+                continue
+
+            parameterDict[frameNo] = Float(self.points[startFrame][AnnotationObject.STATUSKEYWORD[status]["位置"]] + increase * (int(frameNo) - int(startFrame)))
+
+        parameterDict = {frameNo:parameter - (math.pi * (parameter.alt_division(math.pi, 1))) if parameter // math.pi != 0 else parameter for frameNo, parameter in parameterDict.items()}
+
+        pointsCopy = copy.deepcopy(self.points)
+
+        for frameNo in parameterDict.keys():
+            pointsCopy[frameNo][AnnotationObject.STATUSKEYWORD[status]["位置"]] = parameterDict[frameNo]
+
+        return pointsCopy
+
+    def otherAutocomplete(self, startFrame: int, endFrame: int, startParameter: float, endParameter: float, status):
+        increase = (endParameter - startParameter) / (int(endFrame) - int(startFrame))
+
+        parameterDict = dict()
+        for frameNo in self.points.keys():
+            if frameNo <= startFrame or frameNo >= endFrame:
+                parameterDict[frameNo] = self.points[frameNo][AnnotationObject.STATUSKEYWORD[status]["位置"]]
+                continue
+
+            parameterDict[frameNo] = self.points[startFrame][AnnotationObject.STATUSKEYWORD[status]["位置"]] + increase * (int(frameNo) - int(startFrame))
+
+        pointsCopy = copy.deepcopy(self.points)
+
+        for frameNo in parameterDict.keys():
+            pointsCopy[frameNo][AnnotationObject.STATUSKEYWORD[status]["位置"]] = parameterDict[frameNo]
+
+        return pointsCopy
+
+
+    # 修正したannotationオブジェクトをファイルオブジェクトに反映
+    def writeAnnotationData(self, annotationData) -> bool:
+        annotationData["annotationClassId"] = self.annotationClassId
+        annotationData["createdAt"] = self.createdAt
+        annotationData["id"] = self.id
+        annotationData["points"] = self.points
+        annotationData["updatedAt"] = self.updatedAt
+
+        return True
+
+    # 読み込んだアノテーションファイルが属性をもとに不正かどうか判定
+    def checkAnnotationAttribute(annotationDataList: list) -> bool:
+        for annotationData in annotationDataList:
+            statusList = [attribute for attribute in annotationData.keys()]
+            result = set(statusList) | set(AnnotationObject.ANNOTATIONSTATUS)
+            if result != set(statusList):
+                return False
+
+            for status in statusList:
+                if type(annotationData[status]) is str:
+                    if annotationData[status] == "" or status is None:
+                        return False
+                elif type(annotationData[status]) is dict:
+                    if annotationData[status] is None:
+                        return False
+                else:
+                    return False
+            return True
+
+    # points属性のキー(フレーム番号)をソート
+    def sortPoints(self):
+        frameList = [int(frameNo) for frameNo in self.points.keys()]
+        frameList.sort()
+
+        points = {"{:04}".format(frameNo):list() for frameNo in frameList}
+
+        for frameNo in points:
+            points[frameNo] = copy.deepcopy(self.points[frameNo])
+
+        self.points = points
+        return
+
+    # null(None)データの修正処理
+    def deleteNull(self):
+        for frameNo in self.points.keys():
+            for i in range(len(self.points[frameNo])):
+
+                # データがnull(None)の場合、ひとつ前のフレーム(無い場合は後、両方ない場合は0)に合わせる
+                if self.points[frameNo][i] is None:
+                    if "{:04}".format(int(frameNo) - 1) in self.points.keys():
+                        self.points[frameNo][i] = self.points["{:04}".format(int(frameNo) - 1)][i]
+                    elif "{:04}".format(int(frameNo) + 1) in self.points.keys():
+                        self.points[frameNo][i] = self.points["{:04}".format(int(frameNo) + 1)][i]
+                    else:
+                        self.points[frameNo][i] = 0
+        return
+
+# floatクラスに機能を追加したFloatクラス作成
+class Float(float):
+
+    def __init__(self, value):
+        super().__init__()
+        self.value = value
+
+    # 割り算関数
+    # ※被除数が負で余りが正の場合、余りがマイナスになるように処理
+    def alt_division(self, divisor, ans = 0):
+
+        quotient = self.value // divisor
+        remainder = self.value % divisor
+
+        
+        if self.value < 0 and remainder > 0:
+            remainder -= divisor
+            quotient += 1
+
+        if type(ans) is not int:
+            raise TypeError("Message=must be real number, not {}".format(type(ans)))
+        elif ans == 0:
+            return quotient, remainder
+        elif ans == 1:
+            return quotient
+        elif ans == 2:
+            return remainder
+        else:
+            raise ValueError("Message=Must be number 0 to 2 , not {}".format(ans))
+
+
+result = False
+result = main()
+
+if result == False:
+    print("異常終了しました。")
+elif result == True:
+    print("正常に処理は実行しました。")
