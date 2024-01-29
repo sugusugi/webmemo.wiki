@@ -852,3 +852,12 @@ if result == False:
     print("異常終了しました。")
 elif result == True:
     print("正常に処理は実行しました。")
+
+
+「.\config\setting.ini」ファイル
+[path]
+initidir = C:\
+
+[rFileName]
+annotationdatafilename = annotation_data.json
+annotationclassfilename = annotation_classes.json
