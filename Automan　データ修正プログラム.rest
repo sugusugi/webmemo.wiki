@@ -1,21 +1,18 @@
-| import json
-| import copy
-| import tkinter
-| from tkinter import ttk
-| from tkinter import filedialog
+import json
+import copy
+import tkinter
+from tkinter import ttk
+from tkinter import filedialog
 from tkinter import messagebox
 
 import os
 
-| import datetime
-
+import datetime
 
 import configparser
 
-
 DEVELOPMENT = 0
 USER = 1
-
 
 environment = DEVELOPMENT
 
