@@ -18,6 +18,7 @@ import datetime
 import configparser
 
 DEVELOPMENT = 0
+
 USER = 1
 
 environment = DEVELOPMENT
@@ -35,7 +36,9 @@ class MainApp(ttk.Frame):
     def __init__(self, master):
 
         # iniファイルの読み込み
+
         config = configparser.ConfigParser()
+
         config.read(r".\config\setting.ini")
 
         super().__init__(master)
