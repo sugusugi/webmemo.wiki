@@ -2,7 +2,7 @@ import json
 import copy
 
 import tkinter
-|from tkinter import ttk
+| from tkinter import ttk
 from tkinter import filedialog
 from tkinter import messagebox
 
