@@ -858,6 +858,6 @@ elif result == True:
 [path]
 initidir = C:\
 
-[rFileName]
+[rFileName]\n
 annotationdatafilename = annotation_data.json
 annotationclassfilename = annotation_classes.json
