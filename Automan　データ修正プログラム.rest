@@ -6,15 +6,16 @@
 | from tkinter import messagebox
 
 
-| import os
+import os
+
 | import datetime
 
 
-| import configparser
+import configparser
 
 
-| DEVELOPMENT = 0
-| USER = 1
+DEVELOPMENT = 0
+USER = 1
 
 
 environment = DEVELOPMENT
