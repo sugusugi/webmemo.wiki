@@ -1,6 +1,5 @@
 import json
 import copy
-
 | import tkinter
 | from tkinter import ttk
 from tkinter import filedialog
