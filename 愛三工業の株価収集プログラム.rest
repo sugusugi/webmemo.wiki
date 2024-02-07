@@ -7,69 +7,84 @@ import concurrent.futures
 import copy
 
 def main():
-    url_stock_Aisan = r"https://minkabu.jp/stock/7283"
-    time_finish = datetime.datetime(datetime.datetime.now().year, datetime.datetime.now().month, datetime.datetime.now().day, 18, 0, 0)
-    list_StockInfo = list()
+    url_stock_Aisan = r"https://www.nikkei.com/nkd/company/?scode=7283"
+    while(True):
+        date_start = datetime.datetime(datetime.datetime.now().year, datetime.datetime.now().month, datetime.datetime.now().day, 9, 0, 0)
+        frag_holiday = 0
+        for weekNo in range(7):
+            date_start = date_start + datetime.timedelta(days = 1)
+            if date_start.weekday() == 5 or date_start.weekday() == 6:
+                frag_holiday = 1
+            if frag_holiday == 1 and (date_start.weekday() != 5 and date_start.weekday() != 6):
+                frag_holiday = 0
+                break
 
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers = 1)
+        while(datetime.datetime.now().weekday() != 5 or datetime.datetime.now().weekday() != 6):
+            time_start = datetime.datetime(datetime.datetime.now().year, datetime.datetime.now().month, datetime.datetime.now().day, 9, 0, 0) + datetime.timedelta(days = 1)
+            time_finish = datetime.datetime(datetime.datetime.now().year, datetime.datetime.now().month, datetime.datetime.now().day, 15, 0, 0)
+            list_StockInfo = list()
 
-    time_analysis = datetime.datetime.now()
-    while (datetime.datetime.now() <= time_finish):
-        if datetime.datetime.now().minute != time_analysis.minute:
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers = 1)
+
             time_analysis = datetime.datetime.now()
+            while (datetime.datetime.now() >= time_start, datetime.datetime.now() <= time_finish):
+                if datetime.datetime.now().minute != time_analysis.minute:
+                    time_analysis = datetime.datetime.now()
 
-            site_data = requests.get(url_stock_Aisan)
-            soup = BeautifulSoup(site_data.text, "html.parser")
-            elems = soup.select("#stock_header_contents > div.md_stockBoard > div > div:nth-child(1) > div > div > div.ly_col.ly_colsize_7.md_box.ly_row.ly_gutters > div.ly_col.ly_colsize_5 > div > div:nth-child(2) > div")
-            List = elems[0].contents
-            infoBuff = "".join([info.text for info in List if info.text != "\n" and info.text != ""]) # Tag型からタグを除いた文字を抽出
-            stockData = infoBuff.replace(" ", "").replace("\n", "").replace("円", "")
-        
-            list_StockInfo.append(StockInfo(time_analysis, stockData))
+                    site_data = requests.get(url_stock_Aisan)
+                    soup = BeautifulSoup(site_data.text, "html.parser")
+                    elems = soup.select("#CONTENTS_MAIN > div.m-stockPriceElm > dl:nth-child(1) > dd")
+                    List = elems[0].contents
+                    infoBuff = "".join([info.text for info in List if info.text != "\n" and info.text != ""]) # Tag型からタグを除いた文字を抽出
+                    stockData = infoBuff.replace(" ", "").replace("\n", "").replace("円", "")
+
+                    list_StockInfo.append(StockInfo(time_analysis, stockData))
             
-            if len(list_StockInfo) % 10 == 0:
-                executor.submit(writeList_output)
+                    if len(list_StockInfo) % 10 == 0:
+                        executor.submit(writeList_output)
 
-            def writeList_output():
-                list_stockInfo_buff = copy.deepcopy(list_StockInfo)
-                list_output = [
-                    {
-                        "time":stockInfo_buff.time, 
-                        "stock":stockInfo_buff.stock, 
-                        "year":stockInfo_buff.time_year, 
-                        "month":stockInfo_buff.time_month,
-                        "day":stockInfo_buff.time_day,
-                        "hour":stockInfo_buff.time_hour,
-                        "minute":stockInfo_buff.time_minute,
-                        "second":stockInfo_buff.time_second,
-                    } 
-                    for stockInfo_buff in list_stockInfo_buff
-                ]
+                    def writeList_output():
+                        list_stockInfo_buff = copy.deepcopy(list_StockInfo)
+                        list_output = [
+                            {
+                                "time":stockInfo_buff.time, 
+                                "stock":stockInfo_buff.stock, 
+                                "year":stockInfo_buff.time_year, 
+                                "month":stockInfo_buff.time_month,
+                                "day":stockInfo_buff.time_day,
+                                "hour":stockInfo_buff.time_hour,
+                                "minute":stockInfo_buff.time_minute,
+                                "second":stockInfo_buff.time_second,
+                            } 
+                            for stockInfo_buff in list_stockInfo_buff
+                        ]
 
-                with open(r"C:\Users\yutaka.sugibaba\Desktop\Python\新しいフォルダー\StocksAnalysisApp\stock_Aisan_data_{}.json".format(datetime.datetime.now().strftime("%Y%m%d")), "w") as ofp:
-                    json.dump(list_output, ofp, indent = 4, ensure_ascii = False)
+                        with open(r"C:\Users\yutaka.sugibaba\Desktop\Python\新しいフォルダー\StocksAnalysisApp\stock_Aisan_data_{}.json".format(datetime.datetime.now().strftime("%Y%m%d")), "w") as ofp:
+                            json.dump(list_output, ofp, indent = 4, ensure_ascii = False)
 
-            time_sleep = 55 - ((datetime.datetime.now().second + datetime.datetime.now().microsecond / 100000) - (time_analysis.second + time_analysis.microsecond / 100000))
-            time.sleep(time_sleep if time_sleep >= 0 else 0)
+                    time_sleep = 55 - ((datetime.datetime.now().second + datetime.datetime.now().microsecond / 100000) - (time_analysis.second + time_analysis.microsecond / 100000))
+                    time.sleep(time_sleep if time_sleep >= 0 else 0)
 
-    list_output_last = [
-        {
-            "time":stockInfo.time, 
-            "stock":stockInfo.stock, 
-            "year":stockInfo.time_year, 
-            "month":stockInfo.time_month,
-            "day":stockInfo.time_day,
-            "hour":stockInfo.time_hour,
-            "minute":stockInfo.time_minute,
-            "second":stockInfo.time_second,
-        } 
-        for stockInfo in list_StockInfo
-    ]
+            list_output_last = [
+                {
+                    "time":stockInfo.time, 
+                    "stock":stockInfo.stock, 
+                    "year":stockInfo.time_year, 
+                    "month":stockInfo.time_month,
+                    "day":stockInfo.time_day,
+                    "hour":stockInfo.time_hour,
+                    "minute":stockInfo.time_minute,
+                    "second":stockInfo.time_second,
+                } 
+                for stockInfo in list_StockInfo
+            ]
 
+            with open(r"C:\Users\yutaka.sugibaba\Desktop\Python\新しいフォルダー\StocksAnalysisApp\stock_Aisan_data_{}.json".format(datetime.datetime.now().strftime("%Y%m%d")), "w") as ofp:
+                    json.dump(list_output_last, ofp, indent = 4, ensure_ascii = False)
 
+            time.sleep(time_start.timestamp() + 100 - datetime.datetime.now().timestamp())
+        time.sleep(date_start.timestamp() + 100 - datetime.datetime.now().timestamp())
 
-    with open(r"C:\Users\yutaka.sugibaba\Desktop\Python\新しいフォルダー\StocksAnalysisApp\stock_Aisan_data_{}.json".format(datetime.datetime.now().strftime("%Y%m%d")), "w") as ofp:
-            json.dump(list_output_last, ofp, indent = 4, ensure_ascii = False)
 
 class StockInfo():
     def __init__(self, time_now, stock):
@@ -82,6 +97,8 @@ class StockInfo():
         self.time_second = time_now.second
         self.stock = stock
 
+
+
+
+
 main()
-
-
