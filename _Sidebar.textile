@@ -1,0 +1,1023 @@
+#include<stdio.h>
+#include <stdlib.h>
+
+#define PRACTICE_7
+// #define PRACTICE_8_1
+// #define PRACTICE_8_2
+// #define PRACTICE_8_3
+// #define PRACTICE_8_4
+// #define PRACTICE_8_5
+// #define PRACTICE_8_6
+// #define PRACTICE_9_1
+// #define PRACTICE_9_2
+// #define PRACTICE_9_3
+// #define PRACTICE_10
+// #define PRACTICE_11_1
+// #define PRACTICE_11_2
+// #define PRACTICE_12_1
+// #define PRACTICE_12_2
+// #define PRACTICE_12_3
+// #define PRACTICE_12_4
+// #define PRACTICE_12_5
+// #define PRACTICE_12_6
+// #define PRACTICE_13_1
+// #define PRACTICE_13_2
+// #define PRACTICE_14_1
+// #define PRACTICE_14_2
+// #define PRACTICE_14_3
+
+#define PRINTBINARY
+
+#ifdef PRACTICE_7
+int practice_7(void);
+#endif
+
+#ifdef PRACTICE_8_1
+int practice_8_1(void);
+#endif
+
+#ifdef PRACTICE_8_2
+int practice_8_2(void);
+#endif
+
+#ifdef PRACTICE_8_3
+int practice_8_3(void);
+#endif
+
+#ifdef PRACTICE_8_4
+int practice_8_4(void);
+#endif
+
+#ifdef PRACTICE_8_5
+int practice_8_5(void);
+#endif
+
+#ifdef PRACTICE_8_6
+int practice_8_6(void);
+#endif
+
+#ifdef PRACTICE_9_1
+int practice_9_1(void);
+#endif
+
+#ifdef PRACTICE_9_2
+int practice_9_2(void);
+#endif
+
+#ifdef PRACTICE_9_3
+int practice_9_3(void);
+#endif
+
+#ifdef PRACTICE_10
+int practice_10(void);
+#endif
+
+#ifdef PRACTICE_11_1
+int practice_11_1(void);
+#endif
+
+#ifdef PRACTICE_11_2
+int practice_11_2(void);
+#endif
+
+#ifdef PRACTICE_12_1
+int practice_12_1(void);
+#endif
+
+#ifdef PRACTICE_12_2
+int practice_12_2(void);
+#endif
+
+#ifdef PRACTICE_12_3
+int practice_12_3(void);
+#endif
+
+#ifdef PRACTICE_12_4
+int practice_12_4(void);
+#endif
+
+#ifdef PRACTICE_12_5
+int practice_12_5(void);
+#endif
+
+#ifdef PRACTICE_12_6
+int practice_12_6(void);
+#endif
+
+#ifdef PRACTICE_13_1
+int practice_13_1(void);
+#endif
+
+#ifdef PRACTICE_13_2
+int practice_13_2(void);
+#endif
+
+#ifdef PRACTICE_14_1
+int practice_14_1(void);
+#endif
+
+#ifdef PRACTICE_14_2
+int practice_14_2(void);
+#endif
+
+#ifdef PRACTICE_14_3
+int practice_14_3(void);
+#endif
+
+#ifdef PRINTBINARY
+void printBinary(unsigned char);
+#endif
+
+int count = 0;
+
+int main()
+{
+#ifdef PRACTICE_7
+    practice_7();
+#endif
+
+#ifdef PRACTICE_8_1
+    practice_8_1();
+#endif
+
+#ifdef PRACTICE_8_2
+    practice_8_2();
+#endif
+
+#ifdef PRACTICE_8_3
+    practice_8_3();
+#endif
+
+#ifdef PRACTICE_8_4
+    practice_8_4();
+#endif
+
+#ifdef PRACTICE_8_5
+    practice_8_5();
+#endif
+
+#ifdef PRACTICE_8_6
+    practice_8_6();
+#endif
+
+#ifdef PRACTICE_9_1
+    practice_9_1();
+#endif
+
+#ifdef PRACTICE_9_2
+    practice_9_2();
+#endif
+
+#ifdef PRACTICE_9_3
+    practice_9_3();
+#endif
+
+#ifdef PRACTICE_10
+    practice_10();
+#endif
+
+#ifdef PRACTICE_11_1
+    practice_11_1();
+#endif
+
+#ifdef PRACTICE_11_2
+    practice_11_2();
+#endif
+
+#ifdef PRACTICE_12_1
+    practice_12_1();
+#endif
+
+#ifdef PRACTICE_12_2
+    practice_12_2();
+#endif
+
+#ifdef PRACTICE_12_3
+    practice_12_3();
+#endif
+
+#ifdef PRACTICE_12_4
+    practice_12_4();
+#endif
+
+#ifdef PRACTICE_12_5
+    practice_12_5();
+#endif
+
+#ifdef PRACTICE_12_6
+    practice_12_6();
+#endif
+
+#ifdef PRACTICE_13_1
+    practice_13_1();
+#endif
+
+#ifdef PRACTICE_13_2
+    practice_13_2();
+#endif
+
+#ifdef PRACTICE_14_1
+    practice_14_1();
+#endif
+
+#ifdef PRACTICE_14_2
+    practice_14_2();
+#endif
+
+#ifdef PRACTICE_14_3
+    practice_14_3();
+#endif
+}
+
+#ifdef PRACTICE_7
+void change_str(char*);
+int practice_7(void)
+{
+    char array[] = "array";
+    char* pointa = "pointa";
+
+    printf("配列：%s\n", array);
+    printf("ポインタ：%s\n", pointa);
+    
+    array[0] = 'A';
+    // pointa[0] = 'P'; // ポインタ変数を文字列で代入するとプログラムメモリに配置される(定数になる)ため後から書き換えできない。
+    printf("配列変換後：%s\n", array);
+    
+    change_str(array, 'a');
+    // change_str(pointa, 'p'); // 呼び出し先の関数で書き換えを行ってもポインタで呼び出し元の変数にアクセスするため書き換え不可。
+    printf("配列変換後：%s\n", array);
+
+    return 0;
+}
+
+void change_str(char* str, char str_char)
+{
+    *str = str_char; // 引数で受け取る場合はアドレスのみ受け取る(文字列を受け取らない)ため書き換え可能
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_8_1
+long getTrianglrArea(unsigned short, unsigned short);
+int practice_8_1(void)
+{
+    unsigned short base = 0;
+    unsigned short height = 0;
+    long trianglrArea = 0;
+
+    base = 100;
+    height = 20;
+
+    trianglrArea = getTrianglrArea(base, height);
+    printf("底辺：%d 高さ：%d 面積：%d", base, height, trianglrArea);
+
+    return 0;
+}
+long getTrianglrArea(unsigned short base, unsigned short height)
+{
+    return base * height / 2;
+}
+#endif
+
+#ifdef PRACTICE_8_2
+long getSummation(long, long);
+int practice_8_2(void)
+{
+    long start = 0;
+    long end = 0;
+    long summation = 0;
+
+    start = 0;
+    end = 10;
+    summation = getSummation(start, end);
+
+    printf("開始：%d 終了：%d 総和：%d\n", start, end, summation);
+
+    return 0;
+}
+
+long getSummation(long start, long end)
+{
+    long i;
+    long summation = 0;
+
+    for (i = start; i <= end; i++)
+    {
+        summation += i;
+    }
+
+    return summation;
+}
+#endif
+
+#ifdef PRACTICE_8_3
+void subFunc(void);
+int practice_8_3(void)
+{
+    int i;
+
+    for (i = 0; i < 989; i++)
+    {
+        subFunc();
+    }
+
+    printf("呼び出し回数：%d\n", count);
+
+    return 0;
+}
+
+void subFunc(void)
+{
+    count += 1;
+    return;
+}
+#endif
+
+#ifdef PRACTICE_8_4
+long getMaxNum(long, long, long);
+int practice_8_4(void)
+{
+    long num1 = 0;
+    long num2 = 0;
+    long num3 = 0;
+    long maxNum = 0;
+
+    num1 = 30;
+    num2 = -5;
+    num3 = 8;
+    maxNum = getMaxNum(num1, num2, num3);
+
+    printf("入力：%d、%d、%d 最大：%d\n", num1, num2, num3, maxNum);
+    return 0;
+}
+
+long getMaxNum(long num1, long num2, long num3)
+{
+    long maxNum = num1;
+
+    if (maxNum < num2)
+    {
+        maxNum = num2;
+    }
+
+    if (maxNum < num3)
+    {
+        maxNum = num3;
+    }
+
+    return maxNum;
+}
+#endif
+
+#ifdef PRACTICE_8_5
+void printSquare(long);
+int practice_8_5(void)
+{
+    printSquare(3);
+    printSquare(5);
+    printSquare(10);
+
+    return 0;
+}
+
+void printSquare(long len)
+{
+    int i;
+    int j;
+
+    for (i = 0; i < len; i++)
+    {
+        for (j = 0; j < len; j++)
+        {
+            printf("$");
+        }
+        printf("\n");
+    }
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_8_6
+void printTriangle(long);
+int practice_8_6(void)
+{
+    printTriangle(5);
+
+    return 0;
+}
+
+void printTriangle(long len)
+{
+    long i;
+    long j;
+
+    for (i = 1; i <= len; i++)
+    {
+        for (j = 1; j <= len; j++)
+        {
+            if (len - i >= j)
+            {
+                printf(" ");
+            }
+            else
+            {
+                printf("#");
+            }
+        }
+        printf("\n");
+    }
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_9_1
+int practice_9_1(void)
+{
+    printBinary(0xD2);
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_9_2
+int practice_9_2(void)
+{
+    unsigned char num = 0x82;
+
+    printBinary(num | 0x69);
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_9_3
+void printStudent(unsigned char);
+unsigned char changeClass(unsigned char, unsigned char);
+int practice_9_3(void)
+{
+    unsigned char student1 = 0x6B;
+    unsigned char student2 = 0xC6;
+
+    printStudent(student1);
+    printStudent(student2);
+
+    student2 = changeClass(student2, 1);
+    printStudent(student2);
+
+    return 0;
+}
+
+void printStudent(unsigned char student)
+{
+    printf("クラス：%d 出席番号：%d 性別：%d\n", (student >> 6) & 0x03, (student >> 1) & 0x1F, student & 0x01);
+    return;
+}
+
+unsigned char changeClass(unsigned char student, unsigned char cls)
+{
+    return (student & 0x3F) | (cls << 6);
+}
+
+#endif
+
+#ifdef PRACTICE_10
+int practice_10(void)
+{
+    short num[] = { -28009, -6492, 0, 18, 234, 795, 819, 2431, 9029 };
+    short maxNum = num[0];
+    short hold = 0;
+    int i;
+    int j;
+
+    for (i = 1; i < sizeof(num) / sizeof(num[0]); i++)
+    {
+        if (maxNum <= num[i])
+        {
+            maxNum = num[i];
+        }
+    }
+
+    printf("最大値：%d\n", maxNum);
+    printf("要素数：%d\n", sizeof(num) / sizeof(num[0]));
+
+    printf("\n");
+
+    for (i = sizeof(num) / sizeof(num[0]) - 1; i >= 0; i--)
+    {
+        printf("%d\n", num[i]);
+    }
+
+    printf("\n");
+
+    for (i = 0; i < sizeof(num) / sizeof(num[0]) - 1; i++)
+    {
+        for (j = 0; j < sizeof(num) / sizeof(num[0]) - 1; j++)
+        {
+            if (num[j] > num[j + 1])
+            {
+                hold = num[j];
+                num[j] = num[j + 1];
+                num[j + 1] = hold;
+            }
+        }
+    }
+
+    for (i = 0; i < sizeof(num) / sizeof(num[0]); i++)
+    {
+        printf("%d\n", num[i]);
+    }
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_11_1
+int practice_11_1(void)
+{
+    typedef unsigned int Num;   //Num型(実際はunsigned int型)定義
+
+    Num num1 = 100;             //unsigned int num1 = 100と同じ
+
+    struct Coordinate
+    {
+        double latitude;
+        double longitude;
+    };                          //構造体定義
+
+    struct Coordinate position;     // 構造体変数定義
+    position.latitude = 35.681143;  // .：ドット演算子
+    position.longitude = 139.76720;
+
+    typedef struct
+    {
+        unsigned char cls;
+        unsigned char num;
+        unsigned char gender;
+    }Student;                               //typedefを使った構造体定義
+
+
+    Student student1;                //typedefを使った構造体の構造体変数定義
+    Student student2 = {1, 21, 0};   //配列のような記載方法で初期化可能。構造体メンバの定義した順に初期化される。
+    Student student3 = {1};          //clsのみ指定した値で初期化され、他の構造体メンバは0で初期化される。
+
+
+    typedef union
+    {
+        typedef struct
+        {
+            unsigned char hp;
+            unsigned char mp;
+            unsigned char atk;
+            unsigned char dtf;
+        }Param_unit;
+
+        Param_unit PM;
+        int param;
+    }Status;            //共用体：同一のメモリ番地を利用する
+
+    Status status;
+    status.param = 253637220;
+
+
+    printf("HP：%d\n", status.PM.hp);        //リトルエンディアンのため逆向きにそれぞれ格納されている
+    printf("MP：%d\n", status.PM.mp);
+    printf("攻撃力：%d\n", status.PM.atk);
+    printf("守備力：%d\n", status.PM.dtf);
+    printf("ステデータ：%d\n", status.param);
+
+    typedef struct
+    {
+        unsigned char gender:1; // 下位1bit
+        unsigned char num   :5; // 中央5bit
+        unsigned char cls   :2; // 上位2bit
+    }Student;                   //bitフィールド...bit単位で割り当て(下位bitから順に割り当て)
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_11_2
+int practice_11_2(void)
+{
+    typedef struct
+    {
+        char name[32];
+        short age;
+        double height;
+        double weight;
+    }S_Human;
+
+    int i;
+    
+    S_Human people[] =
+    {
+        {"Jack", 34, 168.5, 56.4},
+        {"George", 43, 183.6, 98.8},
+        {"Leonardo", 30, 179.2, 68.5},
+        {"Gabriel", 7, 120.6, 24.7},
+        {"Henry", 18, 175.6, 63.5},
+    };
+
+    printf("抽出対象①\n");
+    for (i = 0; i < sizeof(people) / sizeof(people[0]); i++)
+    {
+        if (people[i].height >= 170 && people[i].weight >= 60)
+        {
+            printf("%s\n", people[i].name);
+        }
+    }
+
+    printf("\n");
+
+    printf("抽出対象②\n");
+    for (i = 0; i < sizeof(people) / sizeof(people[0]); i++)
+    {
+        if (people[i].age < 30 && people[i].height >= 170)
+        {
+            printf("%s\n", people[i].name);
+        }
+    }
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_12_1
+void getYear(long *);
+int practice_12_1(void)
+{
+    long year = 0;
+
+    getYear(&year);
+
+    printf("西暦：%d\n", year);
+
+    return 0;
+}
+
+void getYear(long * year)
+{
+    *year = 2024;
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_12_2
+int getFruitPrice(short, long *);
+
+typedef enum
+{
+    E_APPLE_ID = 1, E_ORANGE_ID, E_BANANA_ID
+}FRUITID;
+int practice_12_2(void)
+{
+    FRUITID fruitID;
+    long price = 0;
+    int result = -1;
+
+    fruitID = E_APPLE_ID;
+
+    result = getFruitPrice(fruitID, &price);
+
+    if (result == 0)
+    {
+        printf("フルーツ種別：%d 価格：%d円\n", fruitID, price);
+    }
+    else if (result == -1)
+    {
+        printf("対象のフルーツは存在しません。\n");
+    }
+
+
+    return 0;
+}
+
+int getFruitPrice(short fruitID, long * price)
+{
+    int result = -1;
+
+    switch (fruitID)
+    {
+    case E_APPLE_ID:
+        *price = 150;
+        result = 0;
+        break;
+
+    case E_ORANGE_ID:
+        *price = 100;
+        result = 0;
+        break;
+
+    case E_BANANA_ID:
+        *price = 80;
+        result = 0;
+        break;
+
+    default:
+        result = -1;
+        break;
+    }
+
+    return result;
+}
+#endif
+
+#ifdef PRACTICE_12_3
+typedef int(* PFunc)(int, int);
+int sum(int, int);
+int calc(PFunc, int);
+
+int practice_12_3(void)
+{
+    int ans;
+    PFunc pFunc;
+
+    pFunc = sum;
+    ans = pFunc(10, 20);
+
+    printf("%d\n", ans);
+    calc(pFunc, 5);
+
+    return 0;
+}
+
+int sum(int num1, int num2)
+{
+    return num1 + num2;
+}
+
+int calc(PFunc pFunc, int cnt) // typedefを使わなかった場合、都度変数定義をする必要があるためtypedefを使って型定義をしておくとよい。
+{
+    int i;
+
+    for (i = 1; i <= cnt; i++)
+    {
+        printf("%d\n", pFunc(10 * i, 20 * i));
+    }
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_12_4
+
+void addArray(short*, int);
+int practice_12_4(void)
+{
+    short num[] = { 10,20,30,40,50 };
+    int i;
+    int size = sizeof(num) / sizeof(num[0]);
+
+    addArray(num, size);
+    for (i = 0; i < size; i++)
+    {
+        printf("num[%d] = %d\n", size, num[i]);
+    }
+
+    return 0;
+}
+
+void addArray(short * Array, int size)
+{
+    int i;
+
+    for (i = 0; i < size; i++)
+    {
+        Array[i] += 100;
+        //*(Array + i) += 100;
+        //*Array += 100;
+        //Array += 1;
+    }
+
+    return;
+}
+
+#endif
+
+#ifdef PRACTICE_12_5
+typedef struct
+{
+    char name[32];  //氏名
+    short age;      //年齢
+    double height;  //身長(cm)
+    double weight;  //体重(kg)
+}S_Person;
+
+int printPerson(S_Person *);
+
+int practice_12_5(void)
+{
+    S_Person person = { "山田太郎", 34, 185.3, 68.2 };
+    S_Person* pPerson = NULL;
+    
+    pPerson = &person;
+    printPerson(pPerson);
+
+    return 0;
+}
+
+int printPerson(S_Person * personInf)
+{
+    if (personInf == NULL)
+    {
+        return -1;
+    }
+
+    printf("氏名：%s\n", personInf->name);
+    printf("年齢：%d歳\n", personInf->age);
+    printf("身長：%fcm\n", personInf->height);
+    printf("体重：%fkg\n", personInf->weight);
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_12_6
+int practice_12_6(void)
+{
+    int num = 10;
+    int* pNum = &num;
+    int** ppNum = &pNum;
+
+    printf("%d\n", *(*ppNum));
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_13_1
+void altGreeting(void);
+int practice_13_1(void)
+{
+    int i;
+    int cnt = 0;
+
+    cnt = 10;
+
+    for (i = 0; i < cnt; i++)
+    {
+        altGreeting();
+    }
+    return 0;
+}
+
+void altGreeting()
+{
+    static int cnt = 0;
+    if (cnt % 2 == 0)
+    {
+        printf("おはよう\n");
+    }
+    else
+    {
+        printf("こんばんは\n");
+    }
+
+    cnt++;
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_13_2
+int practice_13_2(void)
+{
+    int i;
+    int erea = 1024 * 1024;
+    int num[100];
+    unsigned long * pData = NULL;
+    pData = (unsigned long *)malloc(erea * sizeof(unsigned long));
+
+    for (i = 0; i < erea; i++)
+    {
+        pData[i] = i;
+    }
+
+    printf("%d\n", pData[50000]);
+    printf("%d\n", pData[100000]);
+
+    free(pData);
+    pData = NULL;
+
+    printf("%u\n", num);
+    printf("%u\n", &num);
+
+    return 0;
+}
+#endif
+
+#ifdef PRACTICE_14_1
+int strlen_org(char *);
+int practice_14_1(void)
+{
+    int len_str = 0;
+    char str[] = "";
+
+    len_str = strlen_org(str);
+    printf("len：%d\n", len_str);
+    return 0;
+}
+
+int strlen_org(char* str)
+{
+    int len_str = 0;
+    while (str[len_str] != '\0')
+    {
+        len_str++;
+    }
+
+    return len_str;
+}
+#endif
+
+#ifdef PRACTICE_14_2
+void strcat_org(char*, char*);
+
+int practice_14_2(void)
+{
+    char str1[126] = "Hello ";
+    char str2[] = "World!";
+
+    strcat_org(str1, str2);
+
+    return 0;
+}
+
+void strcat_org(char* str1, char* str2)
+{
+    int len_str1 = 0;
+    int len_str2 = 0;
+    while (str1[len_str1] != '\0')
+    {
+        len_str1++;
+    }
+
+    while (str2[len_str2] != '\0')
+    {
+        str1[len_str1 + len_str2] = str2[len_str2];
+        len_str2++;
+    }
+    str1[len_str1 + len_str2] = '\0';
+    
+    printf("%s\n", str1);
+
+    return;
+}
+#endif
+
+#ifdef PRACTICE_14_3
+void reverseString(char *);
+int practice_14_3(void)
+{
+    char str[] = "!dlroW olleH";
+
+    reverseString(str);
+
+    return 0;
+}
+
+void reverseString(char* str)
+{
+    char str_hold;
+    int len_str = 0;
+    int i;
+
+    while (str[len_str] != '\0')
+    {
+        len_str++;
+    }
+
+    for (i = 0; i < len_str / 2; i++)
+    {
+        str_hold = str[i];
+        str[i] = str[len_str - 1 - i];
+        str[len_str - 1 - i] = str_hold;
+    }
+
+    printf("%s\n", str);
+
+    return;
+}
+#endif
+
+
+#ifdef PRINTBINARY
+void printBinary(unsigned char num)
+{
+    int i;
+
+    for (i = 1; i <= 8; i++)
+    {
+        printf("%d", (num >> (8 - i)) & 0x01);
+    }
+
+    printf("\n");
+
+    return;
+}
+#endif
+
